@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- A second lock on the door: even if an answer slipped through as HTML, the browser would not run it. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: http: https:; media-src 'self' http: https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>One chat box</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 5h22a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H15l-7 6v-6H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z' fill='%23F3ECDD' stroke='%23331B0D' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='10' cy='14' r='2' fill='%23331B0D'/%3E%3Ccircle cx='16' cy='14' r='2' fill='%23331B0D'/%3E%3Ccircle cx='22' cy='14' r='2' fill='%23D8412F'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app" id="app">
+
+    <header class="top">
+      <div class="brand">
+        <span class="brand-art" data-doodle="logo"></span>
+        <div class="brand-words">
+          <div class="brand-name">One chat box.</div>
+          <div class="brand-tag">One wallet. Every model.</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="balance" id="balance">
+          <span class="balance-art" data-doodle="wallet"></span>
+          <div class="balance-words">
+            <div class="kicker">Balance</div>
+            <div class="balance-amount" id="balanceAmount">&nbsp;</div>
+          </div>
+          <span class="balance-delta" id="balanceDelta" aria-hidden="true"></span>
+        </div>
+        <button class="btn hot" id="btnTopUp" type="button"><span data-doodle="coinPlus"></span>Top up</button>
+        <button class="btn" id="btnLedger" type="button"><span data-doodle="receipt"></span>Ledger</button>
+        <button class="btn" id="btnBudget" type="button"><span data-doodle="sliders"></span>Budget</button>
+      </div>
+      <div class="rule" data-doodle="divider"></div>
+    </header>
+
+    <div class="sim" id="simBanner" hidden>
+      <span data-doodle="robot"></span>
+      <span><b>Simulated mode.</b> No real model is called: text is an echo, pictures and videos are pretend.</span>
+    </div>
+
+    <main class="chat" id="chat">
+      <div class="thread" id="thread" role="log" aria-live="polite"></div>
+    </main>
+
+    <footer class="dock">
+      <form class="composer" id="composer" autocomplete="off">
+        <div class="row pick">
+          <div class="modes" id="modes" role="tablist" aria-label="What to make"></div>
+          <div class="tiers" id="tiers" role="radiogroup" aria-label="Tier"></div>
+        </div>
+        <div class="row write">
+          <textarea id="prompt" rows="1" placeholder="Ask for anything" aria-label="Your request"></textarea>
+          <button class="send" id="btnSend" type="submit" aria-label="Send" title="Send (Enter)">
+            <span class="send-art" data-doodle="send"></span>
+          </button>
+        </div>
+        <div class="row fine">
+          <div class="model-line" id="modelLine"></div>
+          <div class="options" id="options"></div>
+          <div class="price" id="price" aria-live="polite"></div>
+        </div>
+      </form>
+    </footer>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" hidden aria-label="Ledger"></aside>
+  <div class="dialog-wrap" id="dialogWrap" hidden></div>
+  <div class="toast" id="toast" hidden role="status"></div>
+
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

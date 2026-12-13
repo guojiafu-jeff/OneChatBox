@@ -192,4 +192,54 @@ public class TestWallet {
         assertThrows(IllegalArgumentException.class,
                 () -> wallet.settle("r1", new Money(-1), "image-best", "alpha"));
     }
+
+    /**
+     * A wallet with five dollars on a ledger that the test can break.
+     *
+     * @param breakable the ledger to put the wallet on
+     * @return the wallet
+     */
+    private Wallet walletOn(BreakableLedger breakable) {
+        Wallet onBreakable = new Accounts(breakable, clock::get).walletOf(USER);
+        onBreakable.topUp(Money.ofDollars("5.00"));
+        return onBreakable;
+    }
+
+    /**
+     * A top-up that the ledger cannot keep does not happen: the balance stays what it was.
+     */
+    @Test
+    public void testATopUpTheLedgerCannotKeepDoesNotHappen() {
+        BreakableLedger breakable = new BreakableLedger();
+        Wallet onBreakable = walletOn(breakable);
+        breakable.breakDown();
+
+        assertThrows(IllegalStateException.class,
+                () -> onBreakable.topUp(Money.ofDollars("2.00")));
+
+        assertEquals(Money.ofDollars("5.00"), onBreakable.balance());
+        assertEquals(1, onBreakable.entries().size());
+    }
+
+    /**
+     * A charge that the ledger cannot keep is not taken, and its hold ends, so the money is
+     * free again. A wallet built again from the same ledger shows the same balance: the wallet
+     * never says something the ledger does not.
+     */
+    @Test
+    public void testAChargeTheLedgerCannotKeepIsNotTaken() {
+        BreakableLedger breakable = new BreakableLedger();
+        Wallet onBreakable = walletOn(breakable);
+        onBreakable.hold("r1", Money.ofDollars("0.08"));
+        breakable.breakDown();
+
+        assertThrows(IllegalStateException.class,
+                () -> onBreakable.settle("r1", Money.ofDollars("0.08"), "image-best", "alpha"));
+
+        assertEquals(Money.ofDollars("5.00"), onBreakable.balance());
+        assertEquals(Money.ofDollars("5.00"), onBreakable.available());
+        Wallet rebuilt = new Accounts(breakable, clock::get).walletOf(USER);
+        assertEquals(onBreakable.balance(), rebuilt.balance());
+    }
+
 }

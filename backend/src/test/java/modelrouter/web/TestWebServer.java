@@ -31,7 +31,7 @@ import modelrouter.core.Tier;
 import modelrouter.provider.ProviderRegistry;
 import modelrouter.provider.SimulatedProvider;
 import modelrouter.wallet.Accounts;
-import modelrouter.wallet.InMemoryLedger;
+import modelrouter.wallet.BreakableLedger;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -48,12 +48,14 @@ public class TestWebServer {
     private static final String USER = "jeff";
     private static final String JSON = "application/json";
     private static final int OK = 200;
+    private static final int SERVER_ERROR = 500;
 
     /** A folder of its own for every test. */
     @Rule
     public final TemporaryFolder temporary = new TemporaryFolder();
 
     private final HttpClient browser = HttpClient.newHttpClient();
+    private BreakableLedger ledger;
     private GenerationService service;
     private WebServer server;
 
@@ -78,8 +80,9 @@ public class TestWebServer {
                 .add(new ModelSpec("video-balanced", "Video B", Modality.VIDEO, Tier.BALANCED,
                         new PerSecondPricing(Money.ofDollars("0.20")),
                         List.of(new ModelSpec.Offer("alpha", "a-video"))));
+        ledger = new BreakableLedger();
         service = new GenerationService(catalog, providers,
-                new Accounts(new InMemoryLedger(), System::currentTimeMillis));
+                new Accounts(ledger, System::currentTimeMillis));
         service.topUp(USER, Money.ofDollars("5.00"));
         Path web = temporary.newFolder("web").toPath();
         Path media = temporary.newFolder("media").toPath();
@@ -259,6 +262,22 @@ public class TestWebServer {
         assertEquals("video/mp4", part.headers().firstValue("Content-Type").orElse(""));
         assertEquals(404, outside.statusCode());
         assertEquals(404, missing.statusCode());
+    }
+
+    /**
+     * A failure on our side, here a ledger that cannot be written, is answered with status 500
+     * and a message, and the money does not change.
+     */
+    @Test
+    public void testAFailureOnOurSideIsAnsweredWith500()
+            throws IOException, InterruptedException {
+        ledger.breakDown();
+
+        HttpResponse<String> response = post("/api/topup", JSON, "{\"amount\":\"1.00\"}");
+
+        assertEquals(SERVER_ERROR, response.statusCode());
+        assertTrue(json(response).has("error"));
+        assertEquals(5_000_000L, json(get("/api/state")).get("balanceMicros").getAsLong());
     }
 
 }

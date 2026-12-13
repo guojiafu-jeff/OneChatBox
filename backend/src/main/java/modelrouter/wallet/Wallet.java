@@ -58,6 +58,7 @@ public final class Wallet {
 
     /**
      * Add money to the wallet and write a top-up entry to the ledger.
+     * The entry is saved first, if the ledger cannot keep it, the balance does not change.
      *
      * @param amount how much to add
      * @throws IllegalArgumentException if the amount is not more than zero
@@ -66,8 +67,8 @@ public final class Wallet {
         if (!amount.isMoreThan(Money.ZERO)) {
             throw new IllegalArgumentException("a top-up must be more than zero");
         }
-        balance = balance.plus(amount);
         ledger.save(new LedgerEntry(clock.getAsLong(), userId, LedgerEntry.Type.TOP_UP, amount, null, null, null));
+        balance = balance.plus(amount);
     }
 
     /**
@@ -95,6 +96,8 @@ public final class Wallet {
 
     /**
      * End the hold of a request and charge what the request really cost. The charge is written to the ledger.
+     * The hold ends first, and the entry is saved before the balance changes.
+     * If the ledger cannot keep the entry, nothing is charged and the money is free again.
      *
      * @param requestId the request that has completed
      * @param actualCost the real cost of the request
@@ -112,8 +115,8 @@ public final class Wallet {
             throw new IllegalArgumentException("the cost must be between zero and the hold");
         }
         holds.remove(requestId);
-        balance = balance.minus(actualCost);
         ledger.save(new LedgerEntry(clock.getAsLong(), userId, LedgerEntry.Type.CHARGE, actualCost, requestId, modelId, providerId));
+        balance = balance.minus(actualCost);
     }
 
     /**

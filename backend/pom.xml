@@ -34,6 +34,8 @@
         <sevntu.checkstyle.plugin.version>1.35.0</sevntu.checkstyle.plugin.version>
         <!-- The class that "mvn exec:java" starts. Another one can be chosen on the command line with -Dexec.mainClass=... -->
         <exec.mainClass>modelrouter.Main</exec.mainClass>
+        <!-- The SQLite driver loads native code. Tell the JVM of the tests that this is wanted. -->
+        <argLine>--enable-native-access=ALL-UNNAMED</argLine>
     </properties>
     <!-- The <reporting> element is used to configure the reporting plugins that generate
      reports based on the project's build results. These reports can include things
@@ -189,6 +191,12 @@
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>
             <version>2.14.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+            <version>3.55.0.0</version>
+            <scope>runtime</scope>
         </dependency>
     </dependencies>
 </project>

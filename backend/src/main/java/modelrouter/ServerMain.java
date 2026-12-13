@@ -24,8 +24,10 @@ import modelrouter.provider.openrouter.OpenRouterClient;
 import modelrouter.provider.openrouter.OpenRouterImageProvider;
 import modelrouter.provider.openrouter.OpenRouterTextProvider;
 import modelrouter.provider.openrouter.OpenRouterVideoProvider;
+import modelrouter.storage.Database;
+import modelrouter.storage.DatabaseLedger;
+import modelrouter.storage.DatabasePolicyStore;
 import modelrouter.wallet.Accounts;
-import modelrouter.wallet.InMemoryLedger;
 import modelrouter.web.WebServer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -35,6 +37,8 @@ import org.apache.logging.log4j.Logger;
  * It builds the same parts as Main, but with the catalog of real models, and puts the HTTP service
  * in front of the GenerationService so that the chat page can use it.
  * Which providers answer the requests is decided in registerProviders.
+ * The ledger and the spending rules are kept in a database file, so the balance, the entries and
+ * the rules are still there when the server is stopped and started again.
  */
 public final class ServerMain {
 
@@ -48,6 +52,7 @@ public final class ServerMain {
     private static final int DEFAULT_PORT = 8080;
     private static final Path WEB_FOLDER = Path.of("web");
     private static final Path MEDIA_FOLDER = Path.of("data", "media");
+    private static final Path DATABASE_FILE = Path.of("data", "modelrouter.db");
     // Both video models in the catalog accept exactly these lengths.
     private static final List<Integer> VIDEO_DURATIONS = List.of(4, 6, 8);
 
@@ -64,7 +69,10 @@ public final class ServerMain {
         MediaStore store = new MediaStore(MEDIA_FOLDER);
         ProviderRegistry providers = new ProviderRegistry(System::currentTimeMillis);
         boolean live = registerProviders(providers, store);
-        Accounts accounts = new Accounts(new InMemoryLedger(), System::currentTimeMillis);
+        Database database = new Database(DATABASE_FILE);
+        Accounts accounts = new Accounts(new DatabaseLedger(database),
+                new DatabasePolicyStore(database), System::currentTimeMillis);
+        LOGGER.info("Ledger and spending rules: {}", DATABASE_FILE.toAbsolutePath());
         GenerationService service = new GenerationService(catalog(), providers, accounts);
         WebServer server = new WebServer(service, USER, WEB_FOLDER, MEDIA_FOLDER, live,
                 VIDEO_DURATIONS);

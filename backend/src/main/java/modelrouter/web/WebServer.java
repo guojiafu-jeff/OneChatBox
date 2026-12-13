@@ -57,6 +57,8 @@ public final class WebServer {
     private static final int BAD_REQUEST = 400;
     private static final int WRONG_METHOD = 405;
     private static final int WRONG_TYPE = 415;
+    private static final int SERVER_ERROR = 500;
+    private static final int NOT_ANSWERED_YET = -1;
     private static final int STREAMED = 0;
     // A chat answer may be longer than the 1024 tokens a request allows by default.
     private static final int MAX_OUTPUT_TOKENS = 2000;
@@ -169,6 +171,8 @@ public final class WebServer {
     /**
      * Wrap the work of one address with the checks every address needs.
      * A problem with what the page sent is answered with status 400 and a message.
+     * A failure on our side, for example a database that cannot be written, is written to the
+     * log and answered with status 500.
      *
      * @param method the HTTP method this address accepts
      * @param call the work itself
@@ -189,6 +193,13 @@ public final class WebServer {
                     }
                 } catch (IllegalArgumentException | ArithmeticException e) {
                     sendJson(exchange, BAD_REQUEST, new ErrorView(String.valueOf(e.getMessage())));
+                } catch (RuntimeException e) {
+                    // The page did nothing wrong. The details go to the log, not to the page.
+                    LOGGER.error("{} {} failed", method, exchange.getRequestURI().getPath(), e);
+                    if (exchange.getResponseCode() == NOT_ANSWERED_YET) {
+                        sendJson(exchange, SERVER_ERROR,
+                                new ErrorView("the server could not do this, please try again"));
+                    }
                 }
             }
         };

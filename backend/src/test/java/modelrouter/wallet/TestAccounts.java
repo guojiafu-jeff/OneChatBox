@@ -80,5 +80,26 @@ public class TestAccounts {
         assertThrows(IllegalArgumentException.class, () -> accounts.updatePolicy(USER, null));
         assertThrows(IllegalArgumentException.class, () -> accounts.walletOf(" "));
         assertThrows(IllegalArgumentException.class, () -> new Accounts(null, () -> 0L));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Accounts(new InMemoryLedger(), null, () -> 0L));
     }
+
+    /**
+     * The rules are kept in the policy store, not in the accounts.
+     * Accounts created later on the same store find the rules that were saved before, the way
+     * the program does after a restart when the store is a database.
+     */
+    @Test
+    public void testRulesAreKeptInThePolicyStore() {
+        PolicyStore store = new InMemoryPolicyStore();
+        BudgetPolicy strict = new BudgetPolicy(
+                Money.ofDollars("0.50"), Money.ofDollars("2.00"), Duration.ofDays(7));
+        new Accounts(new InMemoryLedger(), store, () -> 0L).updatePolicy(USER, strict);
+
+        Accounts later = new Accounts(new InMemoryLedger(), store, () -> 0L);
+
+        assertEquals(strict, later.policyOf(USER));
+        assertEquals(BudgetPolicy.DEFAULT, later.policyOf(OTHER_USER));
+    }
+
 }
